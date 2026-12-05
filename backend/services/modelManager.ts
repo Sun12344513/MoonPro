@@ -119,9 +119,9 @@ export async function probeInferenceServices(): Promise<{
   const env = tryGetEnv();
 
   const ggufFiles: Array<{ name: string; filePath: string; sizeMb: number }> = [];
-  if (env?.STORAGE) {
+  if (env?.DB) {
     try {
-      const bucket = getStorageBucket(env.STORAGE);
+      const bucket = getStorageBucket(env.DB);
       const listed = await bucket.list({ prefix: STORAGE_PREFIXES.models, limit: 100 });
       for (const obj of listed.objects) {
         if (obj.key.toLowerCase().endsWith('.gguf') && obj.size > 1024 * 1024) {
@@ -134,7 +134,7 @@ export async function probeInferenceServices(): Promise<{
         }
       }
     } catch {
-      // ignore R2 scan error
+      // ignore D1 model scan error
     }
   }
 

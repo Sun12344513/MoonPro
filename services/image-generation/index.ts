@@ -59,11 +59,11 @@ async function probeJsonOk(url: string): Promise<boolean> {
   }
 }
 
-async function scanR2DiffusionWeights(): Promise<string[]> {
+async function scanD1DiffusionWeights(): Promise<string[]> {
   const env = tryGetEnv();
-  if (!env?.STORAGE) return [];
+  if (!env?.DB) return [];
   try {
-    const bucket = getStorageBucket(env.STORAGE);
+    const bucket = getStorageBucket(env.DB);
     const listed = await bucket.list({ prefix: STORAGE_PREFIXES.models, limit: 100 });
     return listed.objects
       .map((obj) => obj.key.slice(STORAGE_PREFIXES.models.length))
@@ -77,7 +77,7 @@ export async function getImageGenerationCapabilities(): Promise<ImageCapabilityR
   const [snapshot, hw, installedModelFiles] = await Promise.all([
     getCapabilitySnapshot(),
     detectHardware(),
-    scanR2DiffusionWeights(),
+    scanD1DiffusionWeights(),
   ]);
   const cap = snapshot.capabilities.find((c) => c.id === 'image_generation');
 

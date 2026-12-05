@@ -143,7 +143,7 @@ test('full MoonPro Cloudflare Worker integration workflow', async () => {
   assert.equal(exportRes.status, 200);
   assert.ok(exportRes.rawText.includes('# Admin Secret Chat'));
 
-  // 7. File upload to R2, document extraction, file validation, and downloadable file generation
+  // 7. File upload to D1, document extraction, file validation, and downloadable file generation
   const form = new FormData();
   form.append('files', new Blob(['name,score\nAlice,95\nBob,87\n'], { type: 'text/csv' }), 'scores.csv');
   const uploadRes = await api('/api/files/upload', {
@@ -164,7 +164,7 @@ test('full MoonPro Cloudflare Worker integration workflow', async () => {
   });
   assert.equal(badUpload.status, 400);
 
-  // Dataset analysis reading CSV directly from R2
+  // Dataset analysis reading CSV directly from D1
   const dataAnalysis = await api('/api/data/analyze', {
     method: 'POST',
     cookie: adminCookie,
@@ -173,7 +173,7 @@ test('full MoonPro Cloudflare Worker integration workflow', async () => {
   assert.equal(dataAnalysis.status, 200);
   assert.equal((dataAnalysis.json.analysis as { rowCount: number }).rowCount, 2);
 
-  // Generate downloadable PDF in R2 & verify download
+  // Generate downloadable PDF in D1 & verify download
   const genRes = await api('/api/files/generate', {
     method: 'POST',
     cookie: adminCookie,
@@ -420,7 +420,7 @@ test('full MoonPro Cloudflare Worker integration workflow', async () => {
   assert.equal(reenableCalc.status, 200);
   assert.equal((reenableCalc.json.tool as { runtimeStatus: string }).runtimeStatus, 'available');
 
-  // 12. Version labels, Multi-file ZIP generation in R2 + Preview + Ownership isolation
+  // 12. Version labels, Multi-file ZIP generation in D1 + Preview + Ownership isolation
   const capsRes = await api('/api/v1/capabilities');
   assert.equal(capsRes.status, 200);
   const vers = capsRes.json.versions as Array<{ versionId: string; badgeLabel: string }>;
@@ -517,7 +517,7 @@ test('full MoonPro Cloudflare Worker integration workflow', async () => {
   assert.equal(replacementKey.status, 201);
   assert.equal((replacementKey.json.quota as { used: number }).used, 20);
 
-  // Admin R2 backup & storage overview
+  // Admin D1 backup & storage overview
   const backupCreate = await api('/api/admin/backups', {
     method: 'POST',
     bearer: freshAdminBearer,

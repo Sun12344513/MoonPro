@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import type { D1Database } from '@cloudflare/workers-types';
 import type { Env } from '../../env.d.ts';
+import { createD1StorageBucket, type ObjectStorageBucket } from '../services/d1Storage.ts';
 
 export interface ExecutionContextLike {
   waitUntil(promise: Promise<unknown>): void;
@@ -52,13 +53,8 @@ export function getDbBinding(explicitDb?: D1Database): D1Database {
   return env.DB;
 }
 
-export function getStorageBucket(explicitBucket?: R2Bucket): R2Bucket {
-  if (explicitBucket) return explicitBucket;
-  const env = tryGetEnv();
-  if (!env?.STORAGE) {
-    throw new Error('R2_BINDING_UNAVAILABLE: Cloudflare R2 STORAGE binding is not configured.');
-  }
-  return env.STORAGE;
+export function getStorageBucket(explicitDb?: D1Database): ObjectStorageBucket {
+  return createD1StorageBucket(getDbBinding(explicitDb));
 }
 
 export function getExecutionCtx(): ExecutionContextLike | undefined {

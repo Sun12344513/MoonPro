@@ -62,16 +62,16 @@ async function computeSha256Hex(text: string): Promise<string> {
 }
 
 /**
- * Exports all D1 database tables into a canonical JSON snapshot in R2 under backups/,
- * attaches a SHA-256 integrity digest, and immediately reads back from R2 to verify integrity.
+ * Exports all D1 database tables into a canonical JSON snapshot stored in D1 (d1_objects) under backups/,
+ * attaches a SHA-256 integrity digest, and immediately reads back from D1 to verify integrity.
  */
 export async function createDatabaseBackup(options?: { maxRetained?: number }): Promise<BackupRecord> {
   const env = tryGetEnv();
-  const bucket = getStorageBucket(env?.STORAGE);
+  const bucket = getStorageBucket(env?.DB);
   const now = new Date();
   const createdAt = now.toISOString();
   const fileName = `moonpro-backup-${formatTimestampForFilename(now)}.json`;
-  const r2Key = `${STORAGE_PREFIXES.backups}${fileName}`;
+  const backupKey = `${STORAGE_PREFIXES.backups}${fileName}`;
 
   const tables: Record<string, Array<Record<string, unknown>>> = {};
   for (const tableName of BACKUP_TABLES) {
@@ -98,14 +98,14 @@ export async function createDatabaseBackup(options?: { maxRetained?: number }): 
   );
 
   const bytes = encoder.encode(envelope);
-  await bucket.put(r2Key, bytes, {
+  await bucket.put(backupKey, bytes, {
     httpMetadata: { contentType: 'application/json' },
     customMetadata: { sha256, createdAt },
   });
 
   // Read back and verify checksum & JSON structure
   let verified = false;
-  const checkObj = await bucket.get(r2Key);
+  const checkObj = await bucket.get(backupKey);
   if (checkObj) {
     try {
       const readText = await checkObj.text();
@@ -124,8 +124,8 @@ export async function createDatabaseBackup(options?: { maxRetained?: number }): 
   }
 
   if (!verified) {
-    await bucket.delete(r2Key);
-    throw new Error('D1 backup verification failed after R2 write.');
+    await bucket.delete(backupKey);
+    throw new Error('D1 backup verification failed after write.');
   }
 
   // Prune older backups beyond retention limit
@@ -138,7 +138,7 @@ export async function createDatabaseBackup(options?: { maxRetained?: number }): 
     await bucket.delete(staleKeys);
   }
 
-  writeLog('INFO', 'Created verified D1 database backup in R2', {
+  writeLog('INFO', 'Created verified D1 database backup snapshot', {
     fileName,
     sizeBytes: bytes.length,
     sha256: sha256.slice(0, 12),
@@ -155,9 +155,9 @@ export async function createDatabaseBackup(options?: { maxRetained?: number }): 
 
 export async function listDatabaseBackups(): Promise<BackupRecord[]> {
   const env = tryGetEnv();
-  if (!env?.STORAGE) return [];
+  if (!env?.DB) return [];
 
-  const bucket = getStorageBucket(env.STORAGE);
+  const bucket = getStorageBucket(env.DB);
   const items: BackupRecord[] = [];
   let cursor: string | undefined;
 

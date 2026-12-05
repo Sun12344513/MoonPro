@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { getPlatformProxy } from 'wrangler';
 import { ensureDatabaseSchema } from '../backend/database/db.ts';
-import { runWithWorkerContext } from '../backend/runtime/context.ts';
+import { getStorageBucket, runWithWorkerContext } from '../backend/runtime/context.ts';
 import {
   hashPassword,
   resolveSafePath,
@@ -212,7 +212,7 @@ test('date calculator computes intervals, arithmetic, and weekdays deterministic
   assert.ok(wk.formattedResult.includes('Saturday'));
 });
 
-test('file generation stores and previews all 26 formats in R2 + D1, rejects broken Python syntax, and bundles ZIP projects', async () => {
+test('file generation stores and previews all 26 formats in D1, rejects broken Python syntax, and bundles ZIP projects', async () => {
   const persistDir = fs.mkdtempSync(path.join(os.tmpdir(), 'moonpro_unit_wrangler_'));
   const proxy = await getPlatformProxy<Env>({ persist: { path: persistDir } });
 
@@ -256,6 +256,7 @@ test('file generation stores and previews all 26 formats in R2 + D1, rejects bro
         ['zip', 'Plain content inside zip'],
       ];
 
+      const bucket = getStorageBucket();
       for (const [fmt, body] of samples) {
         const asset = await generateDownloadableFile({
           userId: uid,
@@ -276,12 +277,34 @@ test('file generation stores and previews all 26 formats in R2 + D1, rejects bro
           created_at: string;
         };
         assert.ok(row, `Expected ${fmt} row in D1`);
-        const r2Obj = await proxy.env.STORAGE.head(row.storage_path);
-        assert.ok(r2Obj, `Expected ${fmt} object to exist in R2`);
+        const d1Obj = await bucket.head(row.storage_path);
+        assert.ok(d1Obj, `Expected ${fmt} object to exist in D1`);
         assert.ok(row.size_bytes > 0);
         const preview = await buildGeneratedFilePreview(row);
         assert.ok(preview.previewKind);
       }
+
+      // Multi-chunk (> 256 KB) binary round-trip in D1 object store
+      const largeBytes = new Uint8Array(600 * 1024);
+      for (let i = 0; i < largeBytes.length; i += 1) {
+        largeBytes[i] = (i * 31) & 0xff;
+      }
+      await bucket.put('uploads/large-chunked-test.bin', largeBytes, {
+        httpMetadata: { contentType: 'application/octet-stream' },
+        customMetadata: { source: 'chunk-test' },
+      });
+      const chunkCountRow = await db
+        .prepare('SELECT COUNT(*) as c FROM d1_object_chunks WHERE object_key = ?')
+        .bind('uploads/large-chunked-test.bin')
+        .first<{ c: number }>();
+      assert.equal(Number(chunkCountRow?.c || 0), 3);
+      const loadedLarge = await bucket.get('uploads/large-chunked-test.bin');
+      assert.ok(loadedLarge);
+      assert.equal(loadedLarge.size, largeBytes.byteLength);
+      const readBack = new Uint8Array(await loadedLarge.arrayBuffer());
+      assert.deepEqual(readBack, largeBytes);
+      await bucket.delete('uploads/large-chunked-test.bin');
+      assert.equal(await bucket.head('uploads/large-chunked-test.bin'), null);
 
       // Invalid Python syntax must fail validation
       await assert.rejects(

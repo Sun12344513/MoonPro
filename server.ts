@@ -74,7 +74,7 @@ export function createApp(options?: { promptKey?: string }): Hono<HonoAppEnv> {
     } catch {
       executionCtx = undefined;
     }
-    if (c.env && (c.env.DB || c.env.STORAGE)) {
+    if (c.env && c.env.DB) {
       return runWithWorkerContext({ env: c.env, executionCtx }, () => next());
     }
     return next();

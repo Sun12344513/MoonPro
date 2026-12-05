@@ -30,7 +30,7 @@ export async function analyzeImageLocally(options: {
   const bucket = getStorageBucket();
   const obj = await bucket.get(options.imagePath);
   if (!obj) {
-    throw new Error(`Image object missing from R2 storage (${options.imagePath}).`);
+    throw new Error(`Image object missing from D1 storage (${options.imagePath}).`);
   }
   const base64Image = bytesToBase64(new Uint8Array(await obj.arrayBuffer()));
 

@@ -60,16 +60,16 @@ export function loadTabularDatasetFromBytes(
 }
 
 export async function loadTabularDataset(
-  r2KeyOrBytes: string | Uint8Array | ArrayBuffer,
+  storageKeyOrBytes: string | Uint8Array | ArrayBuffer,
   originalName: string
 ): Promise<Array<Record<string, unknown>>> {
-  if (typeof r2KeyOrBytes !== 'string') {
-    return loadTabularDatasetFromBytes(r2KeyOrBytes, originalName);
+  if (typeof storageKeyOrBytes !== 'string') {
+    return loadTabularDatasetFromBytes(storageKeyOrBytes, originalName);
   }
   const bucket = getStorageBucket();
-  const obj = await bucket.get(r2KeyOrBytes);
+  const obj = await bucket.get(storageKeyOrBytes);
   if (!obj) {
-    throw new Error(`Dataset missing from R2 storage (${r2KeyOrBytes}).`);
+    throw new Error(`Dataset missing from D1 storage (${storageKeyOrBytes}).`);
   }
   const buf = await obj.arrayBuffer();
   return loadTabularDatasetFromBytes(buf, originalName);

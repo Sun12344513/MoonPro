@@ -2,7 +2,7 @@
 
 **Power by Moon Studio**
 
-MoonPro is an independent, self-hosted multimodal AI platform developed and owned by Moon Studio, running natively on **Cloudflare Workers** with **Cloudflare D1** relational persistence, **Cloudflare R2** object storage, and **Workers Static Assets**.
+MoonPro is an independent, self-hosted multimodal AI platform developed and owned by Moon Studio, running natively on **Cloudflare Workers** with **Cloudflare D1** relational and chunked binary object persistence, and **Workers Static Assets**.
 
 ---
 
@@ -10,8 +10,7 @@ MoonPro is an independent, self-hosted multimodal AI platform developed and owne
 
 - **Frontend**: React 19 + TypeScript + Tailwind CSS v4 (Vite), safe Markdown (`marked` + `DOMPurify` + `highlight.js` + `KaTeX`), served via Cloudflare Workers Static Assets (`dist/`).
 - **Backend**: Cloudflare Workers HTTP & Scheduled Cron entrypoint (`server.ts`, **Hono** router + `backend/`).
-- **Database**: **Cloudflare D1** (`DB` binding) with SQL migrations in `migrations/`.
-- **Object Storage**: **Cloudflare R2** (`STORAGE` binding) storing uploads, generated documents/files/ZIP bundles, and verified database backups.
+- **Database & Object Storage**: **Cloudflare D1** (`DB` binding) with SQL migrations in `migrations/`, storing relational tables plus chunked binary uploads, generated documents/files/ZIP bundles, and verified JSON database backups (`d1_objects` & `d1_object_chunks`).
 - **Inference**: Optional Cloudflare Workers AI (`env.AI` when `ENABLE_WORKERS_AI="true"`) or configured external `llama.cpp` / `Ollama` HTTP endpoints (`services/text-engine/`).
 
 ---
@@ -30,7 +29,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` builds the frontend (`dist/`), applies local D1 migrations (`migrations/*.sql`), and starts `wrangler dev` on `http://localhost:3000` with persistent local D1 & R2 state under `.wrangler/state`.
+`npm run dev` builds the frontend (`dist/`), applies local D1 migrations (`migrations/*.sql`), and starts `wrangler dev` on `http://localhost:3000` with persistent local D1 state under `.wrangler/state`.
 
 On first visit, MoonPro prompts you to create the initial **Moon Studio Administrator** account.
 
@@ -41,9 +40,8 @@ On first visit, MoonPro prompts you to create the initial **Moon Studio Administ
 - Copy `.dev.vars.example` to `.dev.vars` for local secrets/environment variables.
 - Bindings configured in `wrangler.jsonc`:
   - `DB` (D1 database `moonpro-db`)
-  - `STORAGE` (R2 bucket `moonpro-storage`)
   - `ASSETS` (Static SPA directory `./dist`)
-  - `triggers.crons` (`0 */6 * * *` scheduled temporary R2 cleanup)
+  - `triggers.crons` (`0 */6 * * *` scheduled temporary D1 object cleanup & database backup)
 
 Environment variables:
 - `APP_URL` (public base URL)
@@ -63,9 +61,8 @@ npm run migrate
 npm run lint
 npm run build
 
-# Provision D1 & R2 on Cloudflare (first time)
+# Provision D1 on Cloudflare (first time)
 npx wrangler d1 create moonpro-db
-npx wrangler r2 bucket create moonpro-storage
 # Update database_id in wrangler.jsonc, then deploy:
 npm run deploy
 ```

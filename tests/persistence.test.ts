@@ -78,7 +78,7 @@ async function stopChild(child: ChildProcess): Promise<void> {
   });
 }
 
-test('API keys, users, conversations, and R2 verified D1 backups persist across real Wrangler Worker restarts', async () => {
+test('API keys, users, conversations, and D1 verified backups persist across real Wrangler Worker restarts', async () => {
   const distIndex = path.resolve(process.cwd(), 'dist', 'index.html');
   if (!fs.existsSync(distIndex)) {
     execFileSync('npx', ['vite', 'build'], { cwd: process.cwd(), stdio: 'pipe' });
@@ -102,7 +102,7 @@ test('API keys, users, conversations, and R2 verified D1 backups persist across 
       throw new Error(`${(err as Error).message}\nWrangler #1 logs:\n${p1.logs.join('')}`);
     }
 
-    // 1. Setup admin, create API key, create conversation, and trigger verified R2 backup
+    // 1. Setup admin, create API key, create conversation, and trigger verified D1 backup
     const setupRes = await fetch(`${baseUrl}/api/auth/setup-admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'MoonPro' },
@@ -201,7 +201,7 @@ test('API keys, users, conversations, and R2 verified D1 backups persist across 
       assert.equal(listData.apiKeys[0]?.id, keyPayload.apiKey.id);
       assert.equal(listData.apiKeys[0]?.status, 'active');
 
-      // Verified R2 backup must also persist in admin overview
+      // Verified D1 backup must also persist in admin overview
       const overviewRes = await fetch(`${baseUrl}/api/admin/overview`, {
         headers: { Authorization: `Bearer ${loginData.sessionToken}` },
       });

@@ -25,11 +25,11 @@ export interface StorageTelemetry {
   lastCheckedAt: string;
 }
 
-async function scanR2PrefixStats(prefix: string): Promise<{ fileCount: number; totalBytes: number }> {
+async function scanD1PrefixStats(prefix: string): Promise<{ fileCount: number; totalBytes: number }> {
   const env = tryGetEnv();
-  if (!env?.STORAGE) return { fileCount: 0, totalBytes: 0 };
+  if (!env?.DB) return { fileCount: 0, totalBytes: 0 };
 
-  const bucket = getStorageBucket(env.STORAGE);
+  const bucket = getStorageBucket(env.DB);
   let fileCount = 0;
   let totalBytes = 0;
   let cursor: string | undefined;
@@ -70,6 +70,7 @@ async function estimateD1DatabaseBytes(): Promise<number> {
         (SELECT COUNT(*) FROM conversations) * 512 +
         (SELECT COALESCE(SUM(LENGTH(content)), 0) FROM messages) +
         (SELECT COALESCE(SUM(LENGTH(extracted_text)), 0) FROM uploaded_files) +
+        (SELECT COALESCE(SUM(size), 0) FROM d1_objects) +
         (SELECT COUNT(*) FROM memories) * 512 +
         4096 as total_bytes`,
       [],
@@ -93,7 +94,7 @@ export async function getStorageTelemetry(): Promise<StorageTelemetry> {
   ];
 
   const [prefixStats, databaseBytes] = await Promise.all([
-    Promise.all(defs.map(async (d) => ({ def: d, stats: await scanR2PrefixStats(d.prefix) }))),
+    Promise.all(defs.map(async (d) => ({ def: d, stats: await scanD1PrefixStats(d.prefix) }))),
     estimateD1DatabaseBytes(),
   ]);
 
@@ -111,7 +112,7 @@ export async function getStorageTelemetry(): Promise<StorageTelemetry> {
     flatBytes[def.key] = stats.totalBytes;
     return {
       label: def.label,
-      relativePath: `r2://${def.prefix}`,
+      relativePath: `d1://${def.prefix}`,
       fileCount: stats.fileCount,
       totalBytes: stats.totalBytes,
     };
@@ -134,14 +135,14 @@ export async function getStorageTelemetry(): Promise<StorageTelemetry> {
 }
 
 /**
- * Cleans only stale objects inside R2 temporary/ prefix.
+ * Cleans only stale objects inside D1 temporary/ prefix.
  * Permanent uploads, generated assets, and database backups are never deleted.
  */
 export async function cleanupExpiredTemporaryFiles(maxAgeMs = 24 * 60 * 60 * 1000): Promise<number> {
   const env = tryGetEnv();
-  if (!env?.STORAGE) return 0;
+  if (!env?.DB) return 0;
 
-  const bucket = getStorageBucket(env.STORAGE);
+  const bucket = getStorageBucket(env.DB);
   const cutoff = Date.now() - maxAgeMs;
   let removed = 0;
   let cursor: string | undefined;
@@ -160,7 +161,7 @@ export async function cleanupExpiredTemporaryFiles(maxAgeMs = 24 * 60 * 60 * 100
   } while (cursor);
 
   if (removed > 0) {
-    writeLog('INFO', 'Cleaned expired temporary R2 objects', { removed });
+    writeLog('INFO', 'Cleaned expired temporary D1 objects', { removed });
   }
   return removed;
 }

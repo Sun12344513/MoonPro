@@ -149,16 +149,16 @@ export async function processUploadedDocumentBytes(
 }
 
 export async function processUploadedDocument(
-  r2KeyOrBytes: string | Uint8Array | ArrayBuffer,
+  storageKeyOrBytes: string | Uint8Array | ArrayBuffer,
   originalName: string
 ): Promise<ProcessedDocument> {
-  if (typeof r2KeyOrBytes !== 'string') {
-    return processUploadedDocumentBytes(r2KeyOrBytes, originalName);
+  if (typeof storageKeyOrBytes !== 'string') {
+    return processUploadedDocumentBytes(storageKeyOrBytes, originalName);
   }
   const bucket = getStorageBucket();
-  const obj = await bucket.get(r2KeyOrBytes);
+  const obj = await bucket.get(storageKeyOrBytes);
   if (!obj) {
-    throw new Error(`Uploaded file missing from R2 storage (${r2KeyOrBytes}).`);
+    throw new Error(`Uploaded file missing from D1 storage (${storageKeyOrBytes}).`);
   }
   const buf = await obj.arrayBuffer();
   return processUploadedDocumentBytes(buf, originalName);

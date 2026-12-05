@@ -1,4 +1,3 @@
-import type { D1Database, ExecutionContext, R2Bucket } from '@cloudflare/workers-types';
 import type { Env } from '../../env.d.ts';
 
 export interface AuthUser {

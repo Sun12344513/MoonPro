@@ -326,15 +326,15 @@ export async function initializeModelBootstrap(): Promise<BootstrapStatusSnapsho
     return statusState;
   }
 
-  // Check if R2 holds any GGUF artifacts
-  let r2ModelsCount = 0;
-  if (env?.STORAGE) {
+  // Check if D1 object storage holds any GGUF artifacts
+  let storedModelsCount = 0;
+  if (env?.DB) {
     try {
-      const bucket = getStorageBucket(env.STORAGE);
+      const bucket = getStorageBucket(env.DB);
       const listed = await bucket.list({ prefix: STORAGE_PREFIXES.models, limit: 10 });
-      r2ModelsCount = listed.objects.filter((o) => o.key.toLowerCase().endsWith('.gguf')).length;
+      storedModelsCount = listed.objects.filter((o) => o.key.toLowerCase().endsWith('.gguf')).length;
     } catch {
-      // ignore R2 check failure
+      // ignore D1 model scan failure
     }
   }
 
@@ -350,8 +350,8 @@ export async function initializeModelBootstrap(): Promise<BootstrapStatusSnapsho
     customModelUrl: customUrl,
     usingDefaultUrl: !customUrl,
     errorMessage:
-      r2ModelsCount > 0
-        ? 'GGUF artifacts found in R2 storage, but Cloudflare Workers cannot execute native llama-server binaries. Configure an HTTP/HTTPS inference endpoint.'
+      storedModelsCount > 0
+        ? 'GGUF artifacts found in D1 storage, but Cloudflare Workers cannot execute native llama-server binaries. Configure an HTTP/HTTPS inference endpoint.'
         : 'No remote inference endpoint or Cloudflare Workers AI binding is active.',
     remediation:
       'Set MOONPRO_LLAMACPP_URL / MOONPRO_OLLAMA_URL in Worker environment variables or register an inference adapter in Admin Console.',

@@ -163,7 +163,7 @@ export async function getCapabilitySnapshot(): Promise<CapabilitySnapshot> {
     })),
     resolve('file_upload', 'File Upload & Document Processing', 'Knowledge', 'moonpro', () => ({
       status: 'available',
-      reason: 'Cloudflare Workers R2 storage & parsers active for PDF, DOCX, XLSX, CSV, JSON, Markdown, and source code.',
+      reason: 'Cloudflare D1 storage & parsers active for PDF, DOCX, XLSX, CSV, JSON, Markdown, and source code.',
     })),
     resolve('data_analysis', 'Data Analysis & Charting', 'Knowledge', 'moonpro', () => ({
       status: 'available_with_limitations',
@@ -175,7 +175,7 @@ export async function getCapabilitySnapshot(): Promise<CapabilitySnapshot> {
     })),
     resolve('file_generation', 'Downloadable File Generation', 'Productivity', 'moonpro', () => ({
       status: 'available',
-      reason: 'Generates TXT, MD, PDF, DOCX, XLSX, CSV, JSON, HTML, CSS, JS, and ZIP files in R2 storage.',
+      reason: 'Generates TXT, MD, PDF, DOCX, XLSX, CSV, JSON, HTML, CSS, JS, and ZIP files in Cloudflare D1 storage.',
     })),
     resolve('projects', 'Projects & Isolated Context', 'Productivity', 'moonpro', () => ({
       status: 'available',

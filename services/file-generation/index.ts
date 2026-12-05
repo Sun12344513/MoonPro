@@ -644,7 +644,7 @@ export async function buildGeneratedFilePreview(row: {
   const bucket = getStorageBucket();
   const obj = await bucket.get(storageKey);
   if (!obj) {
-    throw new Error('Generated file artifact is missing from R2 storage.');
+    throw new Error('Generated file artifact is missing from D1 storage.');
   }
   const arrayBuffer = await obj.arrayBuffer();
   const bytes = new Uint8Array(arrayBuffer);

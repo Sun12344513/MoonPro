@@ -28,4 +28,5 @@ ai/bin/
 .wrangler/
 .wrangler-dist/
 .dev.vars
+bun.lock
 

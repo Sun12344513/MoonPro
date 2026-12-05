@@ -406,7 +406,7 @@ fileRoutes.delete('/:id', async (c) => {
     const bucket = getStorageBucket();
     await bucket.delete(row.storage_path);
   } catch {
-    // ignore R2 deletion failure
+    // ignore D1 object deletion failure
   }
   return c.json({ ok: true });
 });

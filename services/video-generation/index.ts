@@ -35,11 +35,11 @@ async function probeJsonOk(url: string): Promise<boolean> {
   }
 }
 
-async function scanR2VideoWeights(): Promise<string[]> {
+async function scanD1VideoWeights(): Promise<string[]> {
   const env = tryGetEnv();
-  if (!env?.STORAGE) return [];
+  if (!env?.DB) return [];
   try {
-    const bucket = getStorageBucket(env.STORAGE);
+    const bucket = getStorageBucket(env.DB);
     const listed = await bucket.list({ prefix: STORAGE_PREFIXES.models, limit: 100 });
     return listed.objects
       .map((obj) => obj.key.slice(STORAGE_PREFIXES.models.length))
@@ -53,7 +53,7 @@ export async function getVideoGenerationCapabilities(): Promise<VideoCapabilityR
   const [snapshot, hw, installedModelFiles] = await Promise.all([
     getCapabilitySnapshot(),
     detectHardware(),
-    scanR2VideoWeights(),
+    scanD1VideoWeights(),
   ]);
   const cap = snapshot.capabilities.find((c) => c.id === 'video_generation');
   const cfg = loadModelConfigFile() as { videoEndpoint?: string };

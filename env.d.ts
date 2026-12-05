@@ -1,8 +1,7 @@
-import type { D1Database, R2Bucket, Fetcher, ExecutionContext, Ai } from '@cloudflare/workers-types';
+import type { D1Database, Fetcher, Ai } from '@cloudflare/workers-types';
 
 export interface Env {
   DB: D1Database;
-  STORAGE: R2Bucket;
   ASSETS?: Fetcher;
   AI?: Ai;
   NODE_ENV?: string;

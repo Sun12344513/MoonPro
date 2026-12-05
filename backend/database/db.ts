@@ -252,6 +252,20 @@ const SCHEMA_STATEMENTS: string[] = [
     value_json TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS d1_objects (
+    key TEXT PRIMARY KEY,
+    size INTEGER NOT NULL,
+    content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+    custom_metadata TEXT NOT NULL DEFAULT '{}',
+    etag TEXT NOT NULL,
+    uploaded_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS d1_object_chunks (
+    object_key TEXT NOT NULL REFERENCES d1_objects(key) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (object_key, chunk_index)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_bearer ON sessions(bearer_hash)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
@@ -263,6 +277,7 @@ const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_jobs_user ON jobs(user_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_usage_user ON usage_records(user_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_server_logs_created ON server_logs(created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_d1_objects_uploaded ON d1_objects(uploaded_at DESC)`,
   `INSERT OR IGNORE INTO version_entitlements (version_id, display_name, badge_label, status, description, capabilities_json)
    VALUES (
      'moonpro',
@@ -296,7 +311,8 @@ const SCHEMA_STATEMENTS: string[] = [
     (3, 'api_keys_lifecycle_and_version_copy'),
     (4, 'add_ai_mode_to_settings_and_conversations'),
     (5, 'add_ai_version_to_settings_and_conversations'),
-    (6, 'worker_server_logs_and_system_state')`,
+    (6, 'worker_server_logs_and_system_state'),
+    (7, 'd1_object_storage')`,
 ];
 
 const initializedDbs = new WeakSet<D1Database>();
@@ -316,12 +332,14 @@ export async function ensureDatabaseSchema(explicitDb?: D1Database): Promise<D1D
       } catch {
         // D1 enforces foreign keys automatically
       }
-      // Fast probe to avoid full DDL batch if schema v6 is already present
+      // Fast probe to avoid full DDL batch if schema v7 is already present
       try {
         const check = await db
-          .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='system_state'")
-          .first<{ name?: string }>();
-        if (check?.name === 'system_state') {
+          .prepare(
+            "SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name IN ('system_state', 'd1_object_chunks')"
+          )
+          .first<{ c?: number }>();
+        if (Number(check?.c || 0) >= 2) {
           const vCount = await db
             .prepare('SELECT COUNT(*) as c FROM version_entitlements')
             .first<{ c: number }>();
